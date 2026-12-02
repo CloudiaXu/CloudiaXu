@@ -1,0 +1,51 @@
+/* The bird has a reserved lane; content never needs to compete with it. */
+html { scroll-behavior: auto !important; scroll-snap-type: none !important; }
+main > section, footer#contact { min-height: 100svh; scroll-snap-align: none; }
+main > section:not(#hero), footer#contact {
+  width: calc(100% - clamp(180px, 20vw, 300px));
+  max-width: 1520px;
+  margin-left: 0;
+  margin-right: 0;
+  padding: 96px 48px 64px;
+}
+.hero { padding-top: 145px; padding-bottom: 96px; }
+.hero-copy { width: 52vw; max-width: 720px; }
+.hero-text-svg { width: 100%; }
+.scroll-hint { bottom: 32px; }
+.about-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "head photo" "body photo" "side side"; gap: 28px; }
+.about-text { display: contents; }
+.text-head { grid-area: head; min-width: 0; }
+.text-body { grid-area: body; min-width: 0; }
+.about-photo { grid-area: photo; }
+.about-side { grid-area: side; }
+.section-title { word-break: normal; overflow-wrap: anywhere; }
+.about-grid .about-photo { max-width: 100%; }
+.work-grid-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) {
+  .services-grid { gap: 28px; }
+  .service { grid-template-columns: 1fr; grid-template-areas: "icon" "title" "body"; gap: 20px; }
+}
+@media (max-width: 899px) {
+  body::before { content: ''; position: fixed; inset: 0 0 auto; height: 155px; background: linear-gradient(#05070d 85%, #05070d00); z-index: 2; pointer-events: none; }
+  #scene { z-index: 3; }
+  .nav { padding: 14px 20px; font-size: 13px; gap: 16px; }
+  .nav nav { gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  main > section, main > section:not(#hero), footer#contact {
+    width: 100%; max-width: 100%; margin: 0; min-height: 100svh;
+    padding: 176px 24px 64px;
+  }
+  .hero-copy { width: 100%; max-width: 620px; }
+  .hero-text-svg { width: 100%; max-width: 560px; }
+  .about-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "photo" "body" "side"; gap: 24px; }
+  .about-photo { justify-self: center; }
+  .footer-card { padding: 28px 20px; }
+  .footer-grid { grid-template-columns: 1fr; gap: 24px; }
+  .footer-title { font-size: clamp(24px, 6vw, 48px); }
+  .footer-lede { font-size: 15px; }
+  .info-item { overflow-wrap: anywhere; }
+  .work-grid-2col { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
