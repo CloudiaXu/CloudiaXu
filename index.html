@@ -78,10 +78,16 @@
       ]
     }
     </script>
-    <script type="module" crossorigin src="/CloudiaXu/assets/main-Bzz3nPb7.js?v=20261202-bird-v2"></script>
+    <script type="module" crossorigin src="/CloudiaXu/assets/main-Bzz3nPb7.js?v=20261202-journey-v1"></script>
     <link rel="modulepreload" crossorigin href="/CloudiaXu/assets/style-BSYgul-0.js">
     <link rel="stylesheet" crossorigin href="/CloudiaXu/assets/style-BqJFFa33.css">
-  </head>
+  <style>
+html { scroll-snap-type: y proximity; scroll-padding-top: 0; }
+main > section, footer#contact { scroll-snap-align: start; scroll-snap-stop: always; }
+@media (min-width: 900px) { main > section, footer#contact { min-height: 100svh; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-snap-type: none; scroll-behavior: auto !important; } }
+</style>
+</head>
   <body>
     <!-- Design guide overlay. Hidden by default; press G to toggle, F to cycle opacity. -->
     <div id="design-guide" class="hidden" aria-hidden="true">
