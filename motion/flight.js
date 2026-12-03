@@ -7,121 +7,31 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
   const smooth = v => v * v * (3 - 2 * v);
   const wing = new Float32Array(count), tail = new Float32Array(count);
   let bounds = [], progress = 0, phase = 0, previous = performance.now();
-  let animation = 0, selected = 0, destination = 0, lastWheel = -Infinity;
-  let gestureDirection = 0, wheelTotal = 0, pose;
+  let pose;
   const mobile = () => innerWidth < 900;
-  let compactLayout = mobile();
   const measure = () => {
-    if (mobile()) bounds = sections.map(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.offsetHeight }));
+    bounds = sections.map(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.offsetHeight }));
   };
-  function paintPanels() {
-    if (mobile()) return;
-    document.documentElement.dataset.transitioning = String(Math.abs(progress - destination) > .001);
-    sections.forEach((el, i) => {
-      el.style.transform = `translate3d(0,${(i - progress) * 100}dvh,0)`;
-      el.style.visibility = Math.abs(i - progress) <= 1.01 ? 'visible' : 'hidden';
-      el.inert = i !== destination;
-      el.style.setProperty('--flight-left', i % 2 === 1 ? 'clamp(180px, 20vw, 300px)' : '0px');
-    });
-  }
-  function setLayout() {
-    const nextCompact = mobile();
-    if (nextCompact !== compactLayout) {
-      cancelAnimationFrame(animation); animation = 0;
-      compactLayout = nextCompact;
-      if (nextCompact) {
-        sections.forEach(el => { el.style.transform = ''; el.style.visibility = ''; el.inert = false; });
-        requestAnimationFrame(() => { measure(); sections[selected].scrollIntoView(); });
-      } else { scrollTo(0, 0); progress = selected; destination = selected; }
-    }
-    measure(); paintPanels();
-  }
-  new ResizeObserver(measure).observe(document.body);
-  addEventListener('resize', setLayout);
+  // Observe layout only. Wheel, touch, keyboard, history and anchor scrolling
+  // belong entirely to the browser: no locks, thresholds, cancellation or panels.
+  const observer = new ResizeObserver(measure);
+  observer.observe(document.body);
+  sections.forEach(el => observer.observe(el));
+  addEventListener('resize', measure, { passive: true });
   document.fonts.ready.then(measure);
-  measure(); paintPanels();
-
+  measure();
   function scrollProgress() {
-    if (mobile()) {
-      let index = 0;
-      while (index < bounds.length - 1 && scrollY >= bounds[index + 1].top - .5) index++;
-      const current = bounds[index], next = bounds[index + 1];
-      const departure = current.top + Math.max(0, current.height - innerHeight);
-      progress = index + (next ? clamp((scrollY - departure) / (next.top - departure), 0, 1) : 0);
-      selected = Math.round(progress);
-    }
-    document.documentElement.dataset.journey = String(mobile() ? Math.round(progress) : destination);
+    let index = 0;
+    while (index < bounds.length - 1 && scrollY >= bounds[index + 1].top - .5) index++;
+    const current = bounds[index], next = bounds[index + 1];
+    const departure = current.top + Math.max(0, current.height - innerHeight);
+    progress = index + (next ? clamp((scrollY - departure) / (next.top - departure), 0, 1) : 0);
+    const journey = String(Math.round(progress));
+    if (document.documentElement.dataset.journey !== journey) document.documentElement.dataset.journey = journey;
+    const crossing = String(!mobile() && progress % 1 > .08 && progress % 1 < .92);
+    if (document.documentElement.dataset.transitioning !== crossing) document.documentElement.dataset.transitioning = crossing;
     return progress;
   }
-  function blocked(target) {
-    return document.querySelector('dialog[open]') || target?.closest?.('input,textarea,select,[contenteditable],dialog');
-  }
-  function go(index) {
-    index = clamp(index, 0, sections.length - 1);
-    if (mobile()) { sections[index].scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth' }); return; }
-    if (index === destination && animation) return;
-    cancelAnimationFrame(animation);
-    const from = progress, start = performance.now();
-    destination = index;
-    // Prepare the entering panel at its reading edge; keep its contents intact.
-    if (index !== selected) sections[index].scrollTop = index > selected ? 0 : sections[index].scrollHeight;
-    const duration = reduced.matches ? 0 : 620 + Math.max(0, Math.abs(index - from) - 1) * 100;
-    function frame(now) {
-      const t = duration ? clamp((now - start) / duration, 0, 1) : 1;
-      progress = from + (index - from) * smooth(t);
-      paintPanels();
-      if (t < 1) animation = requestAnimationFrame(frame);
-      else { animation = 0; selected = index; progress = index; paintPanels(); }
-    }
-    frame(start);
-  }
-  function canRead(dir) {
-    const el = sections[selected];
-    return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2;
-  }
-  addEventListener('wheel', e => {
-    if (mobile() || e.ctrlKey || blocked(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    const dir = Math.sign(e.deltaY), now = performance.now(), gap = now - lastWheel;
-    if (!dir) return;
-    lastWheel = now;
-    if (!animation && canRead(dir)) {
-      // Let the browser scroll long content directly, with no animation lock.
-      if (!sections[selected].contains(e.target)) {
-        e.preventDefault();
-        sections[selected].scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-      }
-      gestureDirection = dir; wheelTotal = 0; return;
-    }
-    e.preventDefault();
-    if (gap > 140 || dir !== gestureDirection) { wheelTotal = 0; gestureDirection = 0; }
-    if (gestureDirection === dir) return;
-    wheelTotal += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (Math.abs(wheelTotal) < 24) return;
-    gestureDirection = dir;
-    go((animation ? destination : selected) + dir);
-  }, { passive: false });
-  addEventListener('keydown', e => {
-    if (mobile() || blocked(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.target?.closest?.('a,button') && e.key === ' ') return;
-    const dir = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? (e.shiftKey ? -1 : 1) : ['ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0;
-    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); go(e.key === 'Home' ? 0 : sections.length - 1); }
-    else if (dir) {
-      e.preventDefault();
-      if (!animation && canRead(dir)) sections[selected].scrollBy({ top: dir * innerHeight * .7, behavior: reduced.matches ? 'instant' : 'smooth' });
-      else if (!e.repeat) go((animation ? destination : selected) + dir);
-    }
-  });
-  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
-    const id = a.getAttribute('href').slice(1) || 'hero';
-    const i = sections.findIndex(el => el.id === id);
-    if (i < 0) return;
-    e.preventDefault(); history.pushState(null, '', '#' + id); go(i);
-  }));
-  addEventListener('hashchange', () => {
-    const index = sections.findIndex(el => el.id === location.hash.slice(1));
-    if (index >= 0) go(index);
-  });
-  const initial = sections.findIndex(el => el.id === location.hash.slice(1));
-  if (initial > 0 && !mobile()) { selected = destination = initial; progress = initial; paintPanels(); }
 
   function prepare() {
     for (let j = 0; j < count; j++) {
@@ -189,7 +99,7 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
       const k = j * 3;
       if (j >= birdCount && j < birdCount + waveCount) {
         // The decorative hero river belongs to the document, not the flying bird.
-        out[k] = baseline[k]; out[k + 1] = baseline[k + 1] + (compact ? scrollY : p * innerHeight) * worldPerPx; out[k + 2] = baseline[k + 2];
+        out[k] = baseline[k]; out[k + 1] = baseline[k + 1] + scrollY * worldPerPx; out[k + 2] = baseline[k + 2];
         continue;
       }
       const w = wing[j], t = tail[j];

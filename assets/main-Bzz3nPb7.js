@@ -1,4 +1,4 @@
-import {createFlight} from "../motion/flight.js?v=3";
+import {createFlight} from "../motion/flight.js?v=4";
 var rc=Object.defineProperty;var sc=(i,t,e)=>t in i?rc(i,t,{enumerable:!0,configurable:!0,writable:!0,value:e}):i[t]=e;var Lt=(i,t,e)=>sc(i,typeof t!="symbol"?t+"":t,e);import"./style-BSYgul-0.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
