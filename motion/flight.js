@@ -7,95 +7,121 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
   const smooth = v => v * v * (3 - 2 * v);
   const wing = new Float32Array(count), tail = new Float32Array(count);
   let bounds = [], progress = 0, phase = 0, previous = performance.now();
-  let animation = 0, locked = false, lastWheel = 0, direction = 0;
-  let pose;
+  let animation = 0, selected = 0, destination = 0, lastWheel = -Infinity;
+  let gestureDirection = 0, wheelTotal = 0, pose;
   const mobile = () => innerWidth < 900;
+  let compactLayout = mobile();
   const measure = () => {
-    bounds = sections.map(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.offsetHeight }));
+    if (mobile()) bounds = sections.map(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.offsetHeight }));
   };
+  function paintPanels() {
+    if (mobile()) return;
+    document.documentElement.dataset.transitioning = String(Math.abs(progress - destination) > .001);
+    sections.forEach((el, i) => {
+      el.style.transform = `translate3d(0,${(i - progress) * 100}dvh,0)`;
+      el.style.visibility = Math.abs(i - progress) <= 1.01 ? 'visible' : 'hidden';
+      el.inert = i !== destination;
+      el.style.setProperty('--flight-left', i % 2 === 1 ? 'clamp(180px, 20vw, 300px)' : '0px');
+    });
+  }
+  function setLayout() {
+    const nextCompact = mobile();
+    if (nextCompact !== compactLayout) {
+      cancelAnimationFrame(animation); animation = 0;
+      compactLayout = nextCompact;
+      if (nextCompact) {
+        sections.forEach(el => { el.style.transform = ''; el.style.visibility = ''; el.inert = false; });
+        requestAnimationFrame(() => { measure(); sections[selected].scrollIntoView(); });
+      } else { scrollTo(0, 0); progress = selected; destination = selected; }
+    }
+    measure(); paintPanels();
+  }
   new ResizeObserver(measure).observe(document.body);
-  addEventListener('resize', measure);
+  addEventListener('resize', setLayout);
   document.fonts.ready.then(measure);
-  measure();
+  measure(); paintPanels();
 
   function scrollProgress() {
-    let index = 0;
-    while (index < bounds.length - 1 && scrollY >= bounds[index + 1].top - .5) index++;
-    const current = bounds[index], next = bounds[index + 1];
-    const departure = current.top + Math.max(0, current.height - innerHeight);
-    progress = index + (next ? clamp((scrollY - departure) / (next.top - departure), 0, 1) : 0);
-    document.documentElement.dataset.journey = String(Math.round(progress));
+    if (mobile()) {
+      let index = 0;
+      while (index < bounds.length - 1 && scrollY >= bounds[index + 1].top - .5) index++;
+      const current = bounds[index], next = bounds[index + 1];
+      const departure = current.top + Math.max(0, current.height - innerHeight);
+      progress = index + (next ? clamp((scrollY - departure) / (next.top - departure), 0, 1) : 0);
+      selected = Math.round(progress);
+    }
+    document.documentElement.dataset.journey = String(mobile() ? Math.round(progress) : destination);
     return progress;
   }
   function blocked(target) {
     return document.querySelector('dialog[open]') || target?.closest?.('input,textarea,select,[contenteditable],dialog');
   }
-  function travel(y) {
+  function go(index) {
+    index = clamp(index, 0, sections.length - 1);
+    if (mobile()) { sections[index].scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth' }); return; }
+    if (index === destination && animation) return;
     cancelAnimationFrame(animation);
-    const from = scrollY, start = performance.now();
-    const destination = clamp(y, 0, document.documentElement.scrollHeight - innerHeight);
-    direction = Math.sign(destination - from);
-    if (reduced.matches) { scrollTo(0, destination); locked = false; return; }
-    locked = true;
+    const from = progress, start = performance.now();
+    destination = index;
+    // Prepare the entering panel at its reading edge; keep its contents intact.
+    if (index !== selected) sections[index].scrollTop = index > selected ? 0 : sections[index].scrollHeight;
+    const duration = reduced.matches ? 0 : 620 + Math.max(0, Math.abs(index - from) - 1) * 100;
     function frame(now) {
-      const t = clamp((now - start) / 950, 0, 1);
-      // Quintic easing gives both the bird and page zero speed at either end.
-      const ease = t * t * t * (t * (t * 6 - 15) + 10);
-      scrollTo(0, from + (destination - from) * ease);
+      const t = duration ? clamp((now - start) / duration, 0, 1) : 1;
+      progress = from + (index - from) * smooth(t);
+      paintPanels();
       if (t < 1) animation = requestAnimationFrame(frame);
-      else { animation = 0; locked = false; }
+      else { animation = 0; selected = index; progress = index; paintPanels(); }
     }
-    animation = requestAnimationFrame(frame);
+    frame(start);
   }
-  function step(dir, amount) {
-    measure();
-    let i = 0;
-    while (i < bounds.length - 1 && scrollY >= bounds[i + 1].top - 2) i++;
-    const start = bounds[i].top, end = start + Math.max(0, bounds[i].height - innerHeight);
-    if (dir > 0 && scrollY < end - 2) travel(Math.min(end, scrollY + amount));
-    else if (dir < 0 && scrollY > start + 2) travel(Math.max(start, scrollY - amount));
-    else if (dir > 0 && bounds[i + 1]) travel(bounds[i + 1].top);
-    else if (dir < 0 && bounds[i - 1]) travel(bounds[i - 1].top + Math.max(0, bounds[i - 1].height - innerHeight));
+  function canRead(dir) {
+    const el = sections[selected];
+    return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2;
   }
   addEventListener('wheel', e => {
-    if (e.ctrlKey || blocked(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY) || reduced.matches) return;
+    if (mobile() || e.ctrlKey || blocked(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const dir = Math.sign(e.deltaY), now = performance.now(), gap = now - lastWheel;
     if (!dir) return;
-    e.preventDefault();
     lastWheel = now;
-    if ((locked || gap < 180) && dir === direction) return;
-    step(dir, Math.max(innerHeight * .72, Math.abs(e.deltaY)));
+    if (!animation && canRead(dir)) {
+      // Let the browser scroll long content directly, with no animation lock.
+      if (!sections[selected].contains(e.target)) {
+        e.preventDefault();
+        sections[selected].scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      }
+      gestureDirection = dir; wheelTotal = 0; return;
+    }
+    e.preventDefault();
+    if (gap > 140 || dir !== gestureDirection) { wheelTotal = 0; gestureDirection = 0; }
+    if (gestureDirection === dir) return;
+    wheelTotal += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (Math.abs(wheelTotal) < 24) return;
+    gestureDirection = dir;
+    go((animation ? destination : selected) + dir);
   }, { passive: false });
   addEventListener('keydown', e => {
-    if (blocked(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.target?.closest?.('a,button') && e.key === ' ') return;
+    if (mobile() || blocked(e.target) || e.altKey || e.ctrlKey || e.metaKey || e.target?.closest?.('a,button') && e.key === ' ') return;
     const dir = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? (e.shiftKey ? -1 : 1) : ['ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0;
-    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); travel(e.key === 'Home' ? 0 : bounds.at(-1).top); }
-    else if (dir) { e.preventDefault(); if (!locked || dir !== direction) step(dir, innerHeight * .8); }
+    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); go(e.key === 'Home' ? 0 : sections.length - 1); }
+    else if (dir) {
+      e.preventDefault();
+      if (!animation && canRead(dir)) sections[selected].scrollBy({ top: dir * innerHeight * .7, behavior: reduced.matches ? 'instant' : 'smooth' });
+      else if (!e.repeat) go((animation ? destination : selected) + dir);
+    }
   });
   document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const id = a.getAttribute('href').slice(1) || 'hero';
     const i = sections.findIndex(el => el.id === id);
     if (i < 0) return;
-    e.preventDefault(); measure(); history.pushState(null, '', '#' + id); travel(bounds[i].top);
+    e.preventDefault(); history.pushState(null, '', '#' + id); go(i);
   }));
-  let touch;
-  addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || blocked(e.target)) { touch = null; return; }
-    measure();
-    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, scroll: scrollY, horizontal: false };
-  }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (!touch || e.touches.length !== 1 || reduced.matches) return;
-    const dx = e.touches[0].clientX - touch.x, dy = touch.y - e.touches[0].clientY;
-    if (Math.abs(dx) > Math.abs(dy)) { touch.horizontal = true; return; }
-    if (Math.abs(dy) > 8) e.preventDefault();
-  }, { passive: false });
-  addEventListener('touchend', e => {
-    if (!touch || touch.horizontal || reduced.matches) return;
-    const dy = touch.y - e.changedTouches[0].clientY;
-    if (Math.abs(dy) > 35) step(Math.sign(dy), Math.max(Math.abs(dy) * 1.5, innerHeight * .65));
-    touch = null;
-  }, { passive: true });
+  addEventListener('hashchange', () => {
+    const index = sections.findIndex(el => el.id === location.hash.slice(1));
+    if (index >= 0) go(index);
+  });
+  const initial = sections.findIndex(el => el.id === location.hash.slice(1));
+  if (initial > 0 && !mobile()) { selected = destination = initial; progress = initial; paintPanels(); }
 
   function prepare() {
     for (let j = 0; j < count; j++) {
@@ -127,11 +153,25 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     phase += dt * Math.PI * 2 / 1.8 * motion[3];
     const compact = mobile(), hero = 1 - smooth(clamp(p, 0, 1));
     const rail = Math.min(300, Math.max(180, innerWidth * .2));
+    const anchor = index => ({
+      x: index === 0 ? innerWidth * .79 : index % 2 ? rail / 2 : innerWidth - rail / 2,
+      y: innerHeight * (index === 0 ? .47 : [.32, .4, .3, .44, .36, .32][index - 1]),
+      width: index === 0 ? innerWidth * .29 : rail * .68,
+    });
+    const from = anchor(i), to = anchor(next), fraction = p - i;
+    // Rise alongside the outgoing panel, cross above all text, then descend
+    // into the opposite lane. Continuous at both ends, also when reversing.
+    const across = smooth(clamp((fraction - .22) / .56, 0, 1));
+    const climb = smooth(clamp(fraction / .28, 0, 1));
+    const descend = smooth(clamp((fraction - .72) / .28, 0, 1));
+    const corridor = 46;
     const desired = compact
-      ? { x: innerWidth * (.5 + .15 * Math.sin(p * 1.4)), y: 91, width: 99 }
-      : { x: innerWidth - rail / 2 - hero * innerWidth * .09, y: innerHeight * (.32 + hero * .16), width: rail * .68 + hero * innerWidth * .15 };
+      ? { x: innerWidth * (.5 + .23 * Math.cos(p * Math.PI)), y: 91, width: 99 }
+      : { x: from.x + (to.x - from.x) * across,
+          y: from.y + (corridor - from.y) * climb + (to.y - corridor) * descend,
+          width: from.width + (68 - from.width) * climb + (to.width - 68) * descend };
     if (!pose) pose = desired;
-    const follow = reduced.matches ? 1 : 1 - Math.exp(-dt * 16);
+    const follow = reduced.matches || !compact ? 1 : 1 - Math.exp(-dt * 16);
     for (const key of ['x', 'y', 'width']) pose[key] += (desired[key] - pose[key]) * follow;
     const height = 2 * scene.camera.position.z * Math.tan(Math.PI / 8), worldPerPx = height / innerHeight;
     const scale = pose.width * worldPerPx / 58;
@@ -142,13 +182,14 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     scene.particles.links.material.opacity = .55;
     const angle = motion[2] + (reduced.matches ? 0 : Math.sin(Math.PI * u) * .13);
     const c = Math.cos(angle), s = Math.sin(angle), out = scene.particles.target;
-    const xCenter = (pose.x + motion[0] - innerWidth / 2) * worldPerPx;
-    const yCenter = (innerHeight / 2 - pose.y - motion[1]) * worldPerPx;
+    const hoverWeight = compact ? 1 : 1 - Math.sin(Math.PI * fraction) ** 2;
+    const xCenter = (pose.x + motion[0] * hoverWeight - innerWidth / 2) * worldPerPx;
+    const yCenter = (innerHeight / 2 - pose.y - motion[1] * hoverWeight) * worldPerPx;
     for (let j = 0; j < count; j++) {
       const k = j * 3;
       if (j >= birdCount && j < birdCount + waveCount) {
         // The decorative hero river belongs to the document, not the flying bird.
-        out[k] = baseline[k]; out[k + 1] = baseline[k + 1] + scrollY * worldPerPx; out[k + 2] = baseline[k + 2];
+        out[k] = baseline[k]; out[k + 1] = baseline[k + 1] + (compact ? scrollY : p * innerHeight) * worldPerPx; out[k + 2] = baseline[k + 2];
         continue;
       }
       const w = wing[j], t = tail[j];

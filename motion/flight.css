@@ -23,10 +23,30 @@ main > section:not(#hero), footer#contact {
 .work-grid-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 900px) {
+  html, body { height: 100%; overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0 0 auto; height: 100px; background: linear-gradient(#05070d 90%, #05070d00); z-index: 2; pointer-events: none; }
+  #scene { z-index: 3; }
+  main > section, main > section:not(#hero), footer#contact {
+    position: fixed; top: 0; left: var(--flight-left, 0px);
+    width: calc(100% - clamp(180px, 20vw, 300px)); max-width: none;
+    height: 100dvh; min-height: 0; margin: 0;
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+    will-change: transform; padding: 100px 48px 64px; pointer-events: auto;
+  }
+  main > section#hero { left: 0; width: 100%; padding: 145px 100px 96px; }
+  .nav { position: fixed; }
+  html[data-transitioning="true"] .nav { opacity: 0; pointer-events: none; }
+  .about-grid { --photo-size: clamp(180px, 18vw, 300px); }
+  .about-side { flex-direction: row; width: 100%; justify-content: space-between; gap: 16px; }
   .services-grid { gap: 28px; }
   .service { grid-template-columns: 1fr; grid-template-areas: "icon" "title" "body"; gap: 20px; }
 }
 @media (max-width: 899px) {
+  html, body { overflow-x: clip; }
+  html { overflow-y: auto; }
+  body { overflow-y: visible; }
+  html { scroll-snap-type: y mandatory !important; }
+  main > section, footer#contact { scroll-snap-align: start; scroll-snap-stop: always; }
   body::before { content: ''; position: fixed; inset: 0 0 auto; height: 155px; background: linear-gradient(#05070d 85%, #05070d00); z-index: 2; pointer-events: none; }
   #scene { z-index: 3; }
   .nav { padding: 14px 20px; font-size: 13px; gap: 16px; }
@@ -48,4 +68,5 @@ main > section:not(#hero), footer#contact {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
+  html { scroll-snap-type: none !important; }
 }

@@ -1,59 +1,44 @@
-# Flight acceptance — 2026-12-03 (Asia/Taipei)
+# Flight v3 acceptance — 2026-12-03 (Asia/Taipei)
 
-Tested in the connected Cloud Browser using real wheel, keyboard, anchor clicks,
-and Chrome DevTools touch input. Reference: https://webconf.tw/ (operated live).
+This revision addresses reported sticky scrolling and the bird remaining on the right.
 
-## Result
+## Changes
 
-All seven sections passed desktop (1440 × 900) and mobile (390 × 844) visual review:
+- Desktop: seven viewport panels, moved together by a 620ms shared transition.
+  A wheel gesture selects one scene; inertia tails do not trigger additional scenes.
+- Long content scrolls natively inside its scene. Reaching its bottom does not truncate
+  content; the next deliberate gesture advances. No one-second animation per content step.
+- Desktop bird alternates right / left / right / left / right / left / right.
+  It rises, crosses a masked top corridor, and descends into the opposite lane.
+  Continuous particle identities and integrated wing phase are retained.
+- Mobile: removed JavaScript wheel/touch interception. Native CSS scroll snapping uses
+  scroll-snap-stop: always, with oversized sections still freely readable.
+- Corrected overflow-x:hidden on the body, which created a competing scroll container
+  and prevented root scroll snapping from working as intended.
+- Keyboard reading, anchors, reverse transitions, reduced motion and resize are retained.
+- Module and stylesheet URLs use v3 cache keys.
 
-| Section | Choreography | Desktop | Mobile |
-| --- | --- | --- | --- |
-| hero | Hover and breathing | Pass | Pass |
-| about | Oval orbit | Pass | Pass |
-| what | Rising S | Pass | Pass |
-| highlights | Figure eight | Pass | Pass |
-| experience | Vertical scan | Pass | Pass |
-| work | Banking arc | Pass | Pass |
-| contact | Gentle landing hover | Pass | Pass |
+## Browser acceptance before publication
 
-- Scrolled from the first section to the last and back on desktop and with touch.
-- Oversized sections stop at their readable bottom before moving to the next section.
-- A burst of 18 wheel events moved one section, without inertia skipping sections.
-- Reversed direction during a transition and returned smoothly to the first section.
-- Tested the contact anchor, Home/End, and reduced-motion preference (wing phase stayed static).
-- Reviewed responsive layouts at 320, 390, 768, 1024, 1440, and 1920px widths.
-- Corrected a 320px about-title overflow, desktop service-column crowding, and
-  excessive link density when the bird shrinks.
-- Reviewed saved screenshots of all fourteen desktop/mobile section states and
-  a transition frame. The bird stays in its reserved side/top lane.
-- Instrumented preview: 2,430 animation frames, median 8.3ms and p95 9.2ms frame
-  interval. Phase advance remained continuous (maximum sampled increment 0.047 rad).
-  These are measurements of this browser session, not a promise for all hardware.
-- No page errors in the final local preview. Physical iOS/Safari was not available.
+All tests operated the actual static files at http://127.0.0.1:5175/CloudiaXu/.
+No request overrides were used for this revision.
 
-## Preview and artifact verification
-
-Iteration used browser-isolated request overrides before any publication. Final
-acceptance then ran against the actual files served locally at
-`http://127.0.0.1:5175/CloudiaXu/`, with all overrides and test instrumentation removed.
-Browser-fetched SHA-256 hashes matched the files prepared for publication:
-
-```
-assets/main-Bzz3nPb7.js  e02682f7bc99ac3b7967c23e361273e53c1c2d11c9b28e587d2f007d46d42aa8
-motion/flight.js        721543fb32d3cc3650c3ceb1cbe61a03aeb9da789e4216a14bd010a8673048c0
-motion/flight.css       48c9848be099898b8020db57d3b789c50a61d5f23ddcf43baa9678bfebc7f2b7
-```
+- Real wheel input visited all seven desktop panels; every settled panel top was 0.
+- Twenty wheel events at 30ms intervals advanced exactly one scene.
+- Reversed a transition after 200ms and returned to the first scene.
+- Inspected left-side About, right-side What, and the intermediate cross-screen frame.
+  Corrected an outgoing-text collision discovered in that intermediate frame.
+- Saved and reviewed seven desktop scene screenshots.
+- Real CDP touch swipes visited 0,1,2,3,4,5,6 in order on a 390x844 viewport.
+  Long About, Experience and Work sections remained readable.
+- Checked 1024x700 desktop and 320px mobile layouts and resizing between the modes.
+  No horizontal document overflow or stranded inert panels.
+- Browser reported zero errors and warnings in final preview.
+- During interaction testing: 845 sampled frames, median 8.3ms and p95 9.3ms interval.
+  This describes the test browser, not all hardware. Physical iOS/Safari was not available.
 
 ## Maintenance
 
-This repository contains built static files. `motion/flight.js` and
-`motion/flight.css` are readable source modules. The existing main bundle imports
-the flight controller and supplies its existing particle scene and sampled bird.
-Particle identities remain constant; movement is a rigid translation/rotation/scale
-with bounded wing and tail articulation. Cursor attraction and spring deformation
-are bypassed for the bird. Wing frequency is integrated, never multiplied by time.
-
-Future rebuilds of the upstream source project must retain this module integration
-and the stylesheet link in index.html. Replacing the main bundle without integrating
-the controller would restore the old scroll behavior.
+This repository contains built static files. motion/flight.js and flight.css are readable
+source modules imported by the existing main bundle. Future upstream rebuilds must
+retain this integration; overwriting the bundle alone restores the old controller.
