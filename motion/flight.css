@@ -69,3 +69,13 @@ main > section:not(#hero), footer#contact {
   *, *::before, *::after { scroll-behavior: auto !important; }
   html { scroll-snap-type: none !important; }
 }
+
+@media (min-width:900px){
+ html{scroll-snap-type:y proximity !important;}
+ main > section,footer#contact{scroll-snap-align:start;}
+ main > section:not(#hero),footer#contact{padding-top:clamp(100px,14vh,132px);padding-bottom:48px;align-content:start;}
+ .nav,html[data-transitioning="true"] .nav{opacity:1;pointer-events:auto;position:fixed;padding:22px 48px;background:linear-gradient(#05070d 75%,transparent);}
+ .stats-grid{gap:18px;margin-top:24px;}
+ .stat{padding:20px 24px;}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-snap-type:none !important;}}
