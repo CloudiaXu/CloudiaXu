@@ -20,23 +20,6 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
   addEventListener('resize', measure, { passive: true });
   document.fonts.ready.then(measure);
   measure();
-  let wheelSum=0, lastWheel=0, lockedUntil=0;
-  addEventListener('wheel', e => {
-    if (mobile() || reduced.matches || e.ctrlKey || Math.abs(e.deltaX)>Math.abs(e.deltaY) || document.querySelector('dialog[open]')) return;
-    const now=performance.now(), dir=Math.sign(e.deltaY);
-    if(!dir)return;
-    if(now<lockedUntil){e.preventDefault();return;}
-    let i=0; while(i<bounds.length-1 && scrollY>=bounds[i+1].top-4)i++;
-    const b=bounds[i], end=b.top+Math.max(0,b.height-innerHeight);
-    if(dir>0 && scrollY<end-8 || dir<0 && scrollY>b.top+8 && scrollY<=end+8)return;
-    const next=i+dir;if(next<0||next>=bounds.length)return;
-    e.preventDefault();
-    if(now-lastWheel>180||Math.sign(wheelSum)!==dir)wheelSum=0;
-    lastWheel=now;wheelSum+=e.deltaY*(e.deltaMode===1?16:1);
-    if(Math.abs(wheelSum)<28)return;
-    wheelSum=0;lockedUntil=now+1100;
-    scrollTo({top:dir<0?bounds[next].top+Math.max(0,bounds[next].height-innerHeight):bounds[next].top,behavior:'smooth'});
-  },{passive:false});
   function scrollProgress() {
     let index = 0;
     while (index < bounds.length - 1 && scrollY >= bounds[index + 1].top - .5) index++;
@@ -45,7 +28,7 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     progress = index + (next ? clamp((scrollY - departure) / (next.top - departure), 0, 1) : 0);
     const journey = String(Math.round(progress));
     if (document.documentElement.dataset.journey !== journey) document.documentElement.dataset.journey = journey;
-    const crossing = 'false';
+    const crossing = String(!mobile() && progress % 1 > .08 && progress % 1 < .92);
     if (document.documentElement.dataset.transitioning !== crossing) document.documentElement.dataset.transitioning = crossing;
     return progress;
   }
@@ -81,9 +64,9 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     const compact = mobile(), hero = 1 - smooth(clamp(p, 0, 1));
     const rail = Math.min(300, Math.max(180, innerWidth * .2));
     const anchor = index => ({
-      x: index === 0 ? innerWidth * .79 : index % 2 ? rail / 2 : innerWidth - rail / 2,
-      y: innerHeight * (index === 0 ? .47 : [.32, .4, .3, .44, .36, .32][index - 1]),
-      width: index === 0 ? innerWidth * .29 : rail * .85,
+      x: index === 0 ? innerWidth * .79 : innerWidth * (index % 2 ? .18 : .82),
+      y: index === 0 ? innerHeight * .47 : 100,
+      width: index === 0 ? Math.min(450, innerWidth * .29) : 82,
     });
     const from = anchor(i), to = anchor(next), fraction = p - i;
     // Rise alongside the outgoing panel, cross above all text, then descend
@@ -91,12 +74,12 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     const across = smooth(clamp((fraction - .22) / .56, 0, 1));
     const climb = smooth(clamp(fraction / .28, 0, 1));
     const descend = smooth(clamp((fraction - .72) / .28, 0, 1));
-    const corridor = Math.max(170, innerHeight * .30);
+    const corridor = 96;
     const desired = compact
-      ? { x: innerWidth * (.5 + .23 * Math.cos(p * Math.PI)), y: 91, width: 99 }
+      ? { x: innerWidth * (.5 + .23 * Math.cos(p * Math.PI)), y: 94, width: 84 }
       : { x: from.x + (to.x - from.x) * across,
           y: from.y + (corridor - from.y) * climb + (to.y - corridor) * descend,
-          width: from.width + (Math.min(from.width,to.width)*.88 - from.width) * climb + (to.width - Math.min(from.width,to.width)*.88) * descend };
+          width: from.width + (68 - from.width) * climb + (to.width - 68) * descend };
     if (!pose) pose = desired;
     const follow = reduced.matches || !compact ? 1 : 1 - Math.exp(-dt * 16);
     for (const key of ['x', 'y', 'width']) pose[key] += (desired[key] - pose[key]) * follow;
@@ -109,14 +92,18 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     scene.particles.links.material.opacity = .55;
     const angle = motion[2] + (reduced.matches ? 0 : Math.sin(Math.PI * u) * .13);
     const c = Math.cos(angle), s = Math.sin(angle), out = scene.particles.target;
-    const hoverWeight = compact ? 1 : 1 - Math.sin(Math.PI * fraction) ** 2;
+    const hoverWeight = compact ? .25 : (1 - Math.sin(Math.PI * fraction) ** 2) * (.25 + .75 * hero);
     const xCenter = (pose.x + motion[0] * hoverWeight - innerWidth / 2) * worldPerPx;
     const yCenter = (innerHeight / 2 - pose.y - motion[1] * hoverWeight) * worldPerPx;
     for (let j = 0; j < count; j++) {
       const k = j * 3;
       if (j >= birdCount && j < birdCount + waveCount) {
         // The decorative hero river belongs to the document, not the flying bird.
-        out[k] = baseline[k]; out[k + 1] = baseline[k + 1] + scrollY * worldPerPx; out[k + 2] = baseline[k + 2];
+        out[k] = baseline[k];
+        out[k + 1] = compact
+          ? (innerHeight / 2 - (bounds[0].height - 64) + scrollY + (baseline[k + 1] + 19) * 1.3) * worldPerPx
+          : baseline[k + 1] + scrollY * worldPerPx;
+        out[k + 2] = baseline[k + 2];
         continue;
       }
       const w = wing[j], t = tail[j];
