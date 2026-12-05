@@ -62,7 +62,6 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     // Integrate frequency: multiplying time by speed would jump the wing phase.
     phase += dt * Math.PI * 2 / 1.8 * motion[3];
     const compact = mobile(), hero = 1 - smooth(clamp(p, 0, 1));
-    const rail = Math.min(300, Math.max(180, innerWidth * .2));
     const anchor = index => ({
       x: index === 0 ? innerWidth * .79 : innerWidth * (index % 2 ? .18 : .82),
       y: index === 0 ? innerHeight * .47 : 100,
@@ -81,7 +80,7 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
           y: from.y + (corridor - from.y) * climb + (to.y - corridor) * descend,
           width: from.width + (68 - from.width) * climb + (to.width - 68) * descend };
     if (!pose) pose = desired;
-    const follow = reduced.matches || !compact ? 1 : 1 - Math.exp(-dt * 16);
+    const follow = reduced.matches ? 1 : 1 - Math.exp(-dt * 24);
     for (const key of ['x', 'y', 'width']) pose[key] += (desired[key] - pose[key]) * follow;
     const height = 2 * scene.camera.position.z * Math.tan(Math.PI / 8), worldPerPx = height / innerHeight;
     const scale = pose.width * worldPerPx / 58;
@@ -107,7 +106,9 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
         continue;
       }
       const w = wing[j], t = tail[j];
-      const flap = reduced.matches ? 0 : w * .16 * Math.sin(phase - w * .4);
+      // A shared phase and a fixed shoulder keep neighboring feathers attached.
+      // The weight tends smoothly to zero at the shoulder, including z motion.
+      const flap = reduced.matches ? 0 : w * .12 * Math.sin(phase);
       const dx = baseline[k] - 12, dy = baseline[k + 1] + 1;
       const localX = baseline[k] - 17 + dx * (Math.cos(flap) - 1) - dy * Math.sin(flap);
       const localY = baseline[k + 1] + 3.5 + dx * Math.sin(flap) + dy * (Math.cos(flap) - 1) + t * .25 * Math.sin(phase - 1);

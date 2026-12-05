@@ -1,4 +1,7 @@
-import {createFlight} from "../motion/flight.js?v=layout-v1";
+import {createFlight} from "../motion/flight.js?v=wing-v2";
+import {sampleBird} from "../motion/bird-sampling.js?v=wing-v2";
+// Adapter for the published bundle's two reference-image bird samplers.
+po = sampleBird;
 var rc=Object.defineProperty;var sc=(i,t,e)=>t in i?rc(i,t,{enumerable:!0,configurable:!0,writable:!0,value:e}):i[t]=e;var Lt=(i,t,e)=>sc(i,typeof t!="symbol"?t+"":t,e);import"./style-BSYgul-0.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors

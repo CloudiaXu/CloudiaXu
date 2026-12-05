@@ -1,6 +1,7 @@
 /* A shared content grid; scrolling remains entirely native. */
 :root { --content-width: 1240px; --page-gutter: 48px; }
-html { scroll-behavior: smooth; scroll-snap-type: none !important; overflow-y: auto; scroll-padding-top: 76px; }
+html { scroll-behavior: smooth; scroll-snap-type: y proximity; overflow-y: auto; scroll-padding-top: 152px; }
+main > section, footer#contact { scroll-snap-align: start; }
 html, body { height: auto; overflow-x: clip; }
 body { overflow-y: visible; }
 body::before { content: ''; position: fixed; inset: 0 0 auto; height: 152px; background: linear-gradient(#05070d 80%, #05070d00); z-index: 2; pointer-events: none; }
