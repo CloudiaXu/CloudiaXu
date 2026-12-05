@@ -48,6 +48,10 @@ html:has(.project-image-dialog[open]), body:has(.project-image-dialog[open]) { o
 .subpage .resume-photo { border-radius: 50%; overflow: hidden; }
 .subpage .resume-section { position: relative; margin-top: 0; padding: 48px 0 40px 30px; border: 0; }
 .subpage .resume-section::before { content: ''; position: absolute; left: 0; top: 57px; width: 6px; height: 6px; background: #9bd6ef; border-radius: 50%; box-shadow: 0 0 12px #70c1e95c; }
+@media (max-width: 899px), (any-pointer: coarse) {
+  .subpage .resume-section { border-left: 1px solid #8acbe338; }
+  .subpage .resume-section::before { left: -3.5px; box-shadow: none; }
+}
 .subpage .resume-heading { font-weight: 400; font-size: 24px; }
 .subpage .resume-heading-en { font-size: 12px; color: #8dc9e9; }
 .subpage .resume-text, .subpage .exp-points { line-height: 1.95; }

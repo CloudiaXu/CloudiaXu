@@ -59,6 +59,7 @@ canvas.setAttribute('aria-hidden', 'true');
 document.body.prepend(canvas);
 const ctx = canvas.getContext('2d');
 const resume = !!document.querySelector('.resume');
+const touchLayout = matchMedia('(max-width: 899px), (any-pointer: coarse)');
 const head = document.querySelector('.page-head');
 const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 mark.setAttribute('viewBox', '0 0 40 40');
@@ -170,6 +171,8 @@ function frame(now) {
     ctx.beginPath();ctx.arc(x,y,compact?1.8:2.3,0,Math.PI*2);ctx.fill();
   }
   bounds.forEach((b,index)=>{
+    // Document-attached CSS rails stay sharp during mobile inertial scrolling.
+    if (resume && touchLayout.matches) return;
     const top=b.y-scrollY;
     if(top>height+30 || top+b.height< -30) return;
     if(b.element.matches('.footer-card')) {
