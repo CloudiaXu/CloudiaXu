@@ -1,7 +1,7 @@
 // One persistent flock of particle identities. Scroll position is the shared
 // clock for page and bird; elapsed time is used only for continuous wingbeats.
 import { createReferenceBird } from './reference-bird.js?v=stars-v1';
-import { createLivingNetwork } from './living-network.js?v=full-text-v1';
+import { createLivingNetwork } from './living-network.js?v=empty-opening-v1';
 import { braidOffset } from './network-math.js';
 
 export function createFlight({ scene, baseline, count, birdCount, waveCount, graphics }) {

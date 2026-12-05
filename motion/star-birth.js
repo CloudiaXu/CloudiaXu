@@ -1,4 +1,4 @@
-import { birthState, randomAt, starPosition } from './star-birth-math.js?v=words-v1';
+import { birthState, ease, randomAt, starPosition } from './star-birth-math.js?v=words-v1';
 import { createTextConstellation } from './text-constellation.js?v=full-text-v1';
 
 export function createStarBirth(reduced) {
@@ -10,6 +10,7 @@ export function createStarBirth(reduced) {
   const wordmark = createTextConstellation(reduced);
   const finish = () => {
     skipped = true; state = birthState(0, true); root.dataset.starBirth = 'complete';
+    delete root.dataset.opening;
   };
   addEventListener('wheel', finish, { passive: true, once: true });
   addEventListener('touchstart', finish, { passive: true, once: true });
@@ -42,6 +43,10 @@ export function createStarBirth(reduced) {
     if (startedAt === null) startedAt = time;
     if (journey > .025 || scrollY > 24) finish();
     elapsed = Math.max(0, time - startedAt);
+    if (skipped || elapsed >= 1.9) delete root.dataset.opening;
+    else if (root.dataset.opening === 'active') {
+      root.style.setProperty('--opening-cover', String(1 - ease((elapsed - .2) / 1.7)));
+    }
     state = birthState(elapsed, skipped);
     wordmark.update(elapsed, skipped);
     const stage = state.done ? 'complete' : elapsed < .9 ? 'stars' : 'connecting';

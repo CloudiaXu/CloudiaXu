@@ -3,6 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      html[data-opening="active"]::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        pointer-events: none;
+        background: #030606;
+        opacity: var(--opening-cover, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html[data-opening="active"]::after { display: none; }
+      }
+    </style>
+    <script>
+      if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches
+          && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+        document.documentElement.dataset.opening = 'active';
+        setTimeout(() => delete document.documentElement.dataset.opening, 8000);
+      }
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/CloudiaXu/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/CloudiaXu/favicon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/CloudiaXu/favicon.png" />
@@ -78,7 +99,7 @@
       ]
     }
     </script>
-    <script type="module" crossorigin src="/CloudiaXu/assets/main-Bzz3nPb7.js?v=birth-fix-v1"></script>
+    <script type="module" crossorigin src="/CloudiaXu/assets/main-Bzz3nPb7.js?v=empty-opening-v1"></script>
     <link rel="modulepreload" crossorigin href="/CloudiaXu/assets/style-BSYgul-0.js">
     <link rel="stylesheet" crossorigin href="/CloudiaXu/assets/style-BqJFFa33.css">
   <link rel="stylesheet" href="/CloudiaXu/motion/flight.css?v=wing-v2">
