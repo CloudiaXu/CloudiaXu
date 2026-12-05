@@ -1,4 +1,4 @@
-import "../motion/reference-layout.js?v=reference-v1";
+import "../motion/reference-layout.js?v=cloud-v1";
 import {createFlight} from "../motion/flight.js?v=mobile-animation-v4";
 import {sampleBird} from "../motion/bird-sampling.js?v=wing-v2";
 // Adapter for the published bundle's two reference-image bird samplers.

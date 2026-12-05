@@ -1,3 +1,4 @@
+import { installBrand } from './brand.js?v=cloud-v1';
 const main = document.querySelector('main');
 const work = document.querySelector('#work');
 main.insertBefore(work, document.querySelector('#highlights'));
@@ -41,10 +42,7 @@ document.querySelectorAll('#work .work-card').forEach((card, index) => {
   card.append(link);
 });
 
-const mark = document.querySelector('.side-icon svg').cloneNode(true);
-mark.setAttribute('class', 'brand-constellation');
-mark.setAttribute('aria-hidden', 'true');
-document.querySelector('.brand-dot').replaceWith(mark);
+installBrand();
 
 const top = document.createElement('a');
 top.href = '#hero';

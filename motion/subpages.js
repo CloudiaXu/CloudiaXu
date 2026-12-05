@@ -1,4 +1,5 @@
 import { braidOffset } from './network-math.js';
+import { installBrand } from './brand.js?v=cloud-v1';
 import { ease, randomAt } from './star-birth-math.js';
 import { createTextConstellation } from './text-constellation.js?v=mobile-animation-v4';
 
@@ -61,20 +62,7 @@ const ctx = canvas.getContext('2d');
 const resume = !!document.querySelector('.resume');
 const touchLayout = matchMedia('(max-width: 899px), (any-pointer: coarse)');
 const head = document.querySelector('.page-head');
-const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-mark.setAttribute('viewBox', '0 0 40 40');
-mark.classList.add('brand-constellation');
-mark.setAttribute('aria-hidden', 'true');
-const vertices = [[7,15],[25,4],[34,4],[34,26],[16,37],[7,37],[7,15],[16,15],[34,4],[34,26],[16,26],[16,37],[16,15],[25,4],[25,26],[7,37]];
-const line = document.createElementNS(mark.namespaceURI, 'polyline');
-line.setAttribute('points', vertices.map(p => p.join(',')).join(' '));
-line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#61b7e1'); line.setAttribute('stroke-width', '.7');
-mark.append(line);
-vertices.slice(0,6).forEach(([x,y]) => {
-  const dot = document.createElementNS(mark.namespaceURI, 'circle');
-  dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', '1.5'); dot.setAttribute('fill', '#b6dff2'); mark.append(dot);
-});
-document.querySelector('.brand-dot').replaceWith(mark);
+installBrand();
 let width, height, bounds = [], masks = [], dirty = true, start, last = -1;
 let skip = !!location.hash || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
 const elements = [...document.querySelectorAll('.page-head,.works-group,.work-card,.resume-head,.resume-section,.footer-card')];
@@ -172,7 +160,7 @@ function frame(now) {
   }
   bounds.forEach((b,index)=>{
     // Document-attached CSS rails stay sharp during mobile inertial scrolling.
-    if (resume && touchLayout.matches) return;
+    if (touchLayout.matches) return;
     const top=b.y-scrollY;
     if(top>height+30 || top+b.height< -30) return;
     if(b.element.matches('.footer-card')) {
