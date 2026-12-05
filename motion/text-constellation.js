@@ -82,7 +82,8 @@ export function createTextConstellation(reduced, selector = '.nav,main > section
   function measure() {
     const w = innerWidth, h = innerHeight;
     if (w === width && h === height) return;
-    if (width) groups.filter(group => group.start !== null && !group.done).forEach(restore);
+    // Mobile browser chrome changes height during scrolling, not the text layout.
+    if (width && w !== width) groups.filter(group => group.start !== null && !group.done).forEach(restore);
     width = w; height = h;
     const ratio = Math.min(devicePixelRatio || 1, width < 600 ? 1.5 : 2);
     canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);

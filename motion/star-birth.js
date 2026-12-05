@@ -1,5 +1,5 @@
 import { birthState, ease, randomAt, starPosition } from './star-birth-math.js?v=words-v1';
-import { createTextConstellation } from './text-constellation.js?v=full-text-v1';
+import { createTextConstellation } from './text-constellation.js?v=mobile-animation-v4';
 
 export function createStarBirth(reduced) {
   const root = document.documentElement;
@@ -13,12 +13,17 @@ export function createStarBirth(reduced) {
     delete root.dataset.opening;
   };
   addEventListener('wheel', finish, { passive: true, once: true });
-  addEventListener('touchstart', finish, { passive: true, once: true });
-  addEventListener('pointerdown', finish, { passive: true, once: true });
+  addEventListener('pointerdown', event => {
+    if (event.target instanceof Element && event.target.closest('a,button,summary,input,select,textarea')) finish();
+  }, { passive: true });
   addEventListener('keydown', event => {
     if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Tab', 'Escape'].includes(event.key)) finish();
   });
-  addEventListener('resize', () => { if (startedAt !== null) finish(); }, { passive: true });
+  let viewportWidth = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth !== viewportWidth && startedAt !== null) finish();
+    viewportWidth = innerWidth;
+  }, { passive: true });
   reduced.addEventListener('change', () => { if (reduced.matches) finish(); });
 
   function prepare(baseline, count) {

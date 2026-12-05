@@ -1,6 +1,6 @@
 import { braidOffset } from './network-math.js';
 import { ease, randomAt } from './star-birth-math.js';
-import { createTextConstellation } from './text-constellation.js?v=all-copy-v3';
+import { createTextConstellation } from './text-constellation.js?v=mobile-animation-v4';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const projectImages = [...document.querySelectorAll('.work-card img,.resume-work-thumb')];
@@ -101,7 +101,10 @@ const observer = new ResizeObserver(() => { dirty = true; });
 observer.observe(document.body); elements.forEach(element => observer.observe(element));
 addEventListener('resize', () => { dirty = true; });
 document.fonts.ready.then(() => { dirty = true; });
-for (const event of ['wheel','touchstart','pointerdown','keydown']) addEventListener(event, () => { skip = true; }, { passive:true,once:true });
+for (const event of ['wheel','scroll','keydown']) addEventListener(event, () => { skip = true; }, { passive:true,once:true });
+addEventListener('pointerdown', event => {
+  if (event.target instanceof Element && event.target.closest('a,button,summary,input,select,textarea')) skip = true;
+}, { passive:true });
 addEventListener('beforeprint', texts.revealAll);
 function graph(points, alpha, reach = 65) {
   for (let i=0;i<points.length;i++) {

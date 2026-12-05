@@ -1,5 +1,5 @@
 import { clamp, smooth, ringPoint, pathPoint, spring, linkOpacity, braidOffset } from './network-math.js';
-import { createStarBirth } from './star-birth.js?v=empty-opening-v1';
+import { createStarBirth } from './star-birth.js?v=mobile-animation-v4';
 
 const makeNode = () => ({ x: 0, y: 0, vx: 0, vy: 0 });
 
