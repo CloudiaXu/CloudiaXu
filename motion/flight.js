@@ -1,13 +1,22 @@
 // One persistent flock of particle identities. Scroll position is the shared
 // clock for page and bird; elapsed time is used only for continuous wingbeats.
-export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
+import { createReferenceBird } from './reference-bird.js?v=stars-v1';
+import { createLivingNetwork } from './living-network.js?v=full-text-v1';
+import { braidOffset } from './network-math.js';
+
+export function createFlight({ scene, baseline, count, birdCount, waveCount, graphics }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const sections = [...document.querySelectorAll('main > section, footer#contact')];
+  const network = createLivingNetwork({ reduced, sections });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = v => v * v * (3 - 2 * v);
   const wing = new Float32Array(count), tail = new Float32Array(count);
   let bounds = [], progress = 0, phase = 0, previous = performance.now();
   let pose;
+  let referenceBird;
+  let particlesReady = false;
+  scene.particles.points.visible = false;
+  scene.particles.links.visible = false;
   const mobile = () => innerWidth < 900;
   const measure = () => {
     bounds = sections.map(el => ({ top: el.getBoundingClientRect().top + scrollY, height: el.offsetHeight }));
@@ -21,11 +30,14 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
   document.fonts.ready.then(measure);
   measure();
   function scrollProgress() {
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const inset = mobile() ? 132 : 150;
+    const stops = bounds.map((b, i) => i === 0 ? 0 : clamp(b.top - inset, 0, maxScroll));
     let index = 0;
-    while (index < bounds.length - 1 && scrollY >= bounds[index + 1].top - .5) index++;
+    while (index < bounds.length - 1 && scrollY >= stops[index + 1] - .5) index++;
     const current = bounds[index], next = bounds[index + 1];
-    const departure = current.top + Math.max(0, current.height - innerHeight);
-    progress = index + (next ? clamp((scrollY - departure) / (next.top - departure), 0, 1) : 0);
+    const departure = Math.min(stops[index + 1] ?? maxScroll, stops[index] + Math.max(0, current.height - innerHeight));
+    progress = index + (next ? clamp((scrollY - departure) / Math.max(1, stops[index + 1] - departure), 0, 1) : 0);
     const journey = String(Math.round(progress));
     if (document.documentElement.dataset.journey !== journey) document.documentElement.dataset.journey = journey;
     const crossing = String(!mobile() && progress % 1 > .08 && progress % 1 < .92);
@@ -34,6 +46,12 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
   }
 
   function prepare() {
+    network.prepareBird(baseline, birdCount);
+    scene.particles.opts.color = 0x86cfff;
+    scene.particles.fillParticleColors();
+    createReferenceBird(scene, graphics).then(mesh => {
+      referenceBird = mesh;
+    }).catch(error => console.error('[reference bird]', error));
     for (let j = 0; j < count; j++) {
       if (j >= birdCount && j < birdCount + waveCount) continue;
       const k = j * 3, secondary = j >= birdCount + waveCount;
@@ -55,6 +73,23 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     t => [Math.sin(t * .4) * 4, Math.sin(t * .55) * 4, .02 * Math.sin(t * .55), .6],
   ];
   function targets(time) {
+    // Brightness setup rewrites sizes after prepare(). Suppress the legacy bird
+    // after that setup, before any rendered frame, independent of image loading.
+    if (!particlesReady) {
+      for (let j = 0; j < count; j++) {
+        if (j >= birdCount && j < birdCount + waveCount) {
+          const f = (j - birdCount) / Math.max(1, waveCount - 1);
+          scene.particles.particleSizes[j] *= .28 * (.05 + Math.sin(f * Math.PI) ** .6);
+        } else {
+          scene.particles.particleSizes[j] = 0;
+          scene.particles.noLinkFlags[j] = 1;
+        }
+      }
+      scene.particles.sizeAttr.needsUpdate = true;
+      scene.particles.points.visible = true;
+      scene.particles.links.visible = true;
+      particlesReady = true;
+    }
     const now = performance.now(), dt = Math.min((now - previous) / 1000, .05); previous = now;
     const p = scrollProgress(), i = Math.floor(p), u = smooth(p - i), next = Math.min(i + 1, 6);
     const a = choreography[i](time), b = choreography[next](time);
@@ -63,9 +98,9 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     phase += dt * Math.PI * 2 / 1.8 * motion[3];
     const compact = mobile(), hero = 1 - smooth(clamp(p, 0, 1));
     const anchor = index => ({
-      x: index === 0 ? innerWidth * .79 : innerWidth * (index % 2 ? .18 : .82),
-      y: index === 0 ? innerHeight * .47 : 100,
-      width: index === 0 ? Math.min(450, innerWidth * .29) : 82,
+      x: index === 0 ? innerWidth * .77 : innerWidth * (index % 2 ? .18 : .82),
+      y: index === 0 ? bounds[0].height * .49 : 100,
+      width: index === 0 ? Math.min(840, innerWidth * .54, bounds[0].height * .92) : 82,
     });
     const from = anchor(i), to = anchor(next), fraction = p - i;
     // Rise alongside the outgoing panel, cross above all text, then descend
@@ -74,8 +109,12 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     const climb = smooth(clamp(fraction / .28, 0, 1));
     const descend = smooth(clamp((fraction - .72) / .28, 0, 1));
     const corridor = 96;
+    const mobileHero = innerWidth <= 600
+      ? { x: innerWidth * .65, y: 164, width: Math.min(220, innerWidth * .62) }
+      : { x: innerWidth * .78, y: 145, width: 200 };
     const desired = compact
-      ? { x: innerWidth * (.5 + .23 * Math.cos(p * Math.PI)), y: 94, width: 84 }
+      ? { x: innerWidth * (.5 + .23 * Math.cos(p * Math.PI)) * (1 - hero) + mobileHero.x * hero,
+          y: 94 + (mobileHero.y - 94) * hero, width: 84 + (mobileHero.width - 84) * hero }
       : { x: from.x + (to.x - from.x) * across,
           y: from.y + (corridor - from.y) * climb + (to.y - corridor) * descend,
           width: from.width + (68 - from.width) * climb + (to.width - 68) * descend };
@@ -94,15 +133,28 @@ export function createFlight({ scene, baseline, count, birdCount, waveCount }) {
     const hoverWeight = compact ? .25 : (1 - Math.sin(Math.PI * fraction) ** 2) * (.25 + .75 * hero);
     const xCenter = (pose.x + motion[0] * hoverWeight - innerWidth / 2) * worldPerPx;
     const yCenter = (innerHeight / 2 - pose.y - motion[1] * hoverWeight) * worldPerPx;
+    const birth = network.step(time, p, { x: pose.x + motion[0] * hoverWeight,
+      y: pose.y + motion[1] * hoverWeight, width: pose.width, angle, phase, heroHeight: bounds[0].height });
+    if (referenceBird) {
+      referenceBird.position.set(xCenter, yCenter, 0);
+      referenceBird.scale.setScalar(scale);
+      referenceBird.rotation.z = angle;
+      referenceBird.material.uniforms.uPhase.value = phase;
+      referenceBird.material.uniforms.uMotion.value = reduced.matches ? 0 : 1;
+      referenceBird.material.uniforms.uReveal.value = birth.reveal;
+    }
     for (let j = 0; j < count; j++) {
       const k = j * 3;
       if (j >= birdCount && j < birdCount + waveCount) {
         // The decorative hero river belongs to the document, not the flying bird.
-        out[k] = baseline[k];
-        out[k + 1] = compact
-          ? (innerHeight / 2 - (bounds[0].height - 64) + scrollY + (baseline[k + 1] + 19) * 1.3) * worldPerPx
-          : baseline[k + 1] + scrollY * worldPerPx;
-        out[k + 2] = baseline[k + 2];
+        const strands = compact ? 4 : 7, waveIndex = j - birdCount;
+        const strand = waveIndex % strands;
+        const f = Math.min(1, (Math.floor(waveIndex / strands) + strand / strands * .65)
+          / Math.max(1, Math.ceil(waveCount / strands) - 1));
+        out[k] = (f - .5) * innerWidth * worldPerPx;
+        out[k + 1] = (innerHeight / 2 - (bounds[0].height - 64) + scrollY
+          + braidOffset(strand, strands, f, reduced.matches ? 0 : time, compact ? 14 : 22)) * worldPerPx;
+        out[k + 2] = 0;
         continue;
       }
       const w = wing[j], t = tail[j];
