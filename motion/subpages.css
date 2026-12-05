@@ -28,13 +28,19 @@ html.media-staged:not(.media-controller-ready) .subpage main img,
 .subpage .work-card p { font-size: 15px; line-height: 1.95; color: #b9bdc4; }
 .project-image-open { align-self: flex-start; order: 5; margin-top: 20px; padding: 9px 16px; border: 1px solid #67b6df60; border-radius: 4px; background: transparent; color: #b9e3f6; font: inherit; cursor: pointer; }
 .project-image-open:hover { background: #67b6df12; }
-.project-image-dialog { width: min(1000px, calc(100% - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding: 0; border: 1px solid #67b6df50; border-radius: 6px; background: #080d10; color: #e8e9eb; }
+.project-image-dialog { position: fixed; inset: 0; width: min(1000px, calc(100% - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding: 0; border: 1px solid #67b6df50; border-radius: 6px; background: #080d10; color: #e8e9eb; overflow: hidden; }
+.project-image-dialog[open] { display: flex; flex-direction: column; }
 .project-image-dialog::backdrop { background: #000c; }
-.project-image-header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; background: #080d10; }
+.project-image-header { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; background: #080d10; }
 .project-image-header h2 { font-size: 18px; font-weight: 400; margin: 0; }
 .project-image-header button { flex-shrink: 0; padding: 7px 12px; border: 1px solid #ffffff40; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.project-image-dialog > img { display: block; width: 100%; height: auto; }
-body:has(.project-image-dialog[open]) { overflow: hidden; }
+.project-image-content { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.project-image-content > img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #030607; }
+.project-image-description { padding: 20px 24px 24px; }
+.project-image-description p { font-size: 15px; line-height: 1.9; color: #c0c9cf; margin: 0 0 12px; }
+.project-image-thumbnail { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.project-image-thumbnail:focus-visible { outline: 2px solid #91d4f2; outline-offset: 4px; }
+html:has(.project-image-dialog[open]), body:has(.project-image-dialog[open]) { overflow: hidden; }
 .subpage .work-label { color: #8dc9e9; font-size: 12px; }
 .subpage .chip { background: transparent; border: 0; border-radius: 0; padding: 2px 10px 2px 0; color: #9eafba; }
 .subpage .resume-card { border: 0; border-radius: 0; padding: 45px 0; background: transparent; box-shadow: none; }

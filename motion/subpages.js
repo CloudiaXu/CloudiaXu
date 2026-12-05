@@ -3,29 +3,50 @@ import { ease, randomAt } from './star-birth-math.js';
 import { createTextConstellation } from './text-constellation.js?v=all-copy-v3';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const gymImage = document.querySelector('.work-card img[src$="/gym-app.jpg"]');
-if (gymImage) {
-  const source = gymImage.src, description = gymImage.alt;
-  const button = document.createElement('button');
-  button.type = 'button'; button.className = 'project-image-open';
-  button.textContent = '查看畫面';
-  button.setAttribute('aria-haspopup', 'dialog');
+const projectImages = [...document.querySelectorAll('.work-card img,.resume-work-thumb')];
+if (projectImages.length) {
   const dialog = document.createElement('dialog');
   dialog.className = 'project-image-dialog';
   dialog.setAttribute('aria-labelledby', 'project-image-title');
+  dialog.setAttribute('aria-describedby', 'project-image-description');
   const header = document.createElement('div'); header.className = 'project-image-header';
-  const title = document.createElement('h2'); title.id = 'project-image-title'; title.textContent = '健身房預約管理 APP';
+  const title = document.createElement('h2'); title.id = 'project-image-title';
   const close = document.createElement('button'); close.type = 'button'; close.textContent = '關閉';
   close.addEventListener('click', () => dialog.close());
   header.append(title, close);
-  const image = document.createElement('img'); image.alt = description;
-  dialog.append(header, image); document.body.append(dialog);
-  button.addEventListener('click', () => { image.src = source; dialog.showModal(); });
+  const content = document.createElement('div'); content.className = 'project-image-content';
+  const image = document.createElement('img');
+  const description = document.createElement('div'); description.id = 'project-image-description';
+  description.className = 'project-image-description';
+  content.append(image, description);
+  dialog.append(header, content); document.body.append(dialog);
+  projectImages.forEach(projectImage => {
+    const card = projectImage.closest('.work-card,.resume-work');
+    const name = card.querySelector('h3,h4').textContent.trim();
+    const source = projectImage.src, alt = projectImage.alt;
+    const paragraphs = [...card.querySelectorAll('p')].map(p => p.textContent.trim());
+    const button = document.createElement('button'); button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', `查看${name}的圖片與說明`);
+    if (source.endsWith('/gym-app.jpg') && card.matches('.work-card')) {
+      button.className = 'project-image-open'; button.textContent = '查看畫面與說明';
+      projectImage.closest('.work-thumb').replaceWith(button);
+    } else {
+      button.className = 'project-image-thumbnail';
+      projectImage.replaceWith(button); button.append(projectImage);
+    }
+    button.addEventListener('click', () => {
+      title.textContent = name; image.alt = alt; image.src = source;
+      description.replaceChildren(...paragraphs.map(text => {
+        const p = document.createElement('p'); p.textContent = text; return p;
+      }));
+      dialog.showModal(); content.scrollTop = 0;
+    });
+  });
   dialog.addEventListener('click', event => {
     const r = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
   });
-  gymImage.closest('.work-thumb').replaceWith(button);
 }
 const texts = createTextConstellation(reduced,
   '.nav,.page-head,main h2,main h3,main h4,main p,main li,main dt,main dd,' +
