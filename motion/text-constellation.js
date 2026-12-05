@@ -1,6 +1,6 @@
 import { randomAt, wordmarkState, wordmarkPoint } from './star-birth-math.js?v=words-v1';
 
-export function createTextConstellation(reduced) {
+export function createTextConstellation(reduced, selector = '.nav,main > section,footer#contact') {
   const image = document.querySelector('.hero-text-svg');
   const canvas = document.createElement('canvas');
   canvas.id = 'text-constellation';
@@ -8,15 +8,25 @@ export function createTextConstellation(reduced) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const raster = document.createElement('canvas');
   const ink = raster.getContext('2d', { willReadFrequently: true });
-  const groups = [...document.querySelectorAll('.nav,main > section,footer#contact')].map((element, index) => ({
-    element, index, initial: element.matches('.nav,#hero'), start: null, done: false,
+  const candidates = [...document.querySelectorAll(selector)];
+  const groups = candidates.filter(element => !candidates.some(parent => parent !== element && parent.contains(element))).map((element, index) => ({
+    element, index, initial: element.matches('.nav,#hero,.page-head'), start: null, done: false,
     points: [], owners: [], imageOpacity: null,
   }));
+  const photos = [...document.querySelectorAll('main img:not(.hero-text-svg):not(.hero-ref-img)')];
+  const mediaStyle = document.createElement('style');
+  mediaStyle.textContent = 'main img[data-media-pending]{opacity:0!important}@media print{main img[data-media-pending]{opacity:1!important}}';
+  document.head.append(mediaStyle);
+  groups.forEach(group => {
+    group.photos = photos.filter(photo => groups.filter(candidate => candidate.element.contains(photo)).at(-1) === group);
+    group.photos.forEach(photo => photo.setAttribute('data-media-pending', ''));
+  });
+  document.documentElement.classList.add('media-controller-ready');
   let width = 0, height = 0, vectors = [], assetReady = false, active = [], firstPass = true;
   const enteredAtAnchor = !!location.hash || scrollY > 24
     || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
 
-  fetch(image.src).then(response => {
+  (image ? fetch(image.src) : Promise.reject()).then(response => {
     if (!response.ok) throw new Error('Wordmark asset unavailable');
     return response.text();
   }).then(source => {
@@ -36,6 +46,14 @@ export function createTextConstellation(reduced) {
   }).catch(() => {}).finally(() => { assetReady = true; });
 
   function restore(group) {
+    if (!group.done) group.photos.forEach(photo => {
+      photo.removeAttribute('data-media-pending');
+      photo.setAttribute('data-media-visible', '');
+      if (!reduced.matches && photo.getClientRects().length && group.start !== null) {
+        photo.animate([{ opacity: 0 }, { opacity: getComputedStyle(photo).opacity }],
+          { duration: 550, easing: 'ease-out' });
+      }
+    });
     group.owners.forEach(({ element, value, priority }) => {
       if (value) element.style.setProperty('opacity', value, priority);
       else element.style.removeProperty('opacity');
@@ -148,7 +166,7 @@ export function createTextConstellation(reduced) {
         if (visible < (group.initial ? 30 : Math.min(180, rect.height * .35))) continue;
         if (enteredAtAnchor && firstPass) { restore(group); continue; }
         sample(group);
-        if (!group.points.length) { restore(group); continue; }
+        if (!group.points.length && !group.photos.length) { restore(group); continue; }
         group.start = time;
       }
       const phase = (time - group.start) * (group.initial ? 1 : 1.9);
@@ -194,5 +212,6 @@ export function createTextConstellation(reduced) {
     });
     if (groups[0].done) ctx.clearRect(0, 0, width, 85);
   }
-  return { measure, update, draw };
+  const revealAll = () => { groups.forEach(restore); active = []; canvas.remove(); };
+  return { measure, update, draw, revealAll };
 }
